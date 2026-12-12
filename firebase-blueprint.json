@@ -1,0 +1,346 @@
+{
+  "entities": {
+    "WatershedSite": {
+      "title": "WatershedSite",
+      "description": "A StreamWatch water quality monitoring site along Stony Brook or Millstone River.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique site code (e.g. SB1, MB2, CR1)"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Readable site location name"
+        },
+        "waterbody": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Stream or river name"
+        },
+        "team": {
+          "type": "string",
+          "enum": [
+            "Chemical Action Team",
+            "Biological Action Team",
+            "Bacterial Action Team"
+          ],
+          "description": "Assigned StreamWatch team"
+        },
+        "subteam": {
+          "type": "string",
+          "enum": [
+            "Hanna Meter",
+            "LaMotte Wet Chemistry",
+            "Macroinvertebrates",
+            "E. coli Bacteria"
+          ],
+          "description": "Subteam or equipment type"
+        },
+        "frequency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Sampling cadence"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "due_soon", "overdue", "not_scheduled"],
+          "description": "Current sampling status"
+        },
+        "lastSampledDate": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "ISO date string of most recent sampling event, or null"
+        },
+        "nextDueDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Target sampling deadline date"
+        },
+        "assignedVolunteerLead": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Volunteer lead first name and initial"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Field observations and site access notes"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "waterbody",
+        "team",
+        "frequency",
+        "status",
+        "lastSampledDate",
+        "nextDueDate",
+        "assignedVolunteerLead"
+      ]
+    },
+    "EquipmentCheck": {
+      "title": "EquipmentCheck",
+      "description": "Equipment calibration, meter return, or 3-year volunteer field accreditation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique check ID"
+        },
+        "itemOrRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Equipment item name or volunteer accreditation role"
+        },
+        "team": {
+          "type": "string",
+          "enum": [
+            "Chemical Action Team",
+            "Biological Action Team",
+            "Bacterial Action Team"
+          ],
+          "description": "Associated StreamWatch team"
+        },
+        "assignedLead": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Responsible volunteer or staff lead"
+        },
+        "deadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Target deadline date"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["valid", "maintenance_required", "renewal_due"],
+          "description": "Current status"
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Maintenance requirements or protocol details"
+        }
+      },
+      "required": ["id", "itemOrRole", "team", "assignedLead", "deadline", "status", "details"]
+    },
+    "ForumPost": {
+      "title": "ForumPost",
+      "description": "Discussion post from a volunteer or coordinator.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique post identifier"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Post topic title"
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Discussion message body"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Author display name"
+        },
+        "authorTeam": {
+          "type": "string",
+          "enum": [
+            "Chemical Action Team",
+            "Biological Action Team",
+            "Bacterial Action Team"
+          ],
+          "description": "Author team"
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Human-readable creation timestamp"
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Epoch millisecond creation timestamp"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Topic tags (max 10)"
+        },
+        "replies": {
+          "type": "array",
+          "description": "Replies to this post (max 100)"
+        },
+        "isFlagged": {
+          "type": "boolean",
+          "description": "Whether reported for coordinator moderation"
+        },
+        "flagReason": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Reason for moderation flag"
+        },
+        "isPinned": {
+          "type": "boolean",
+          "description": "Whether pinned by coordinator"
+        }
+      },
+      "required": ["id", "title", "content", "authorName", "authorTeam", "timestamp", "tags", "replies"]
+    },
+    "CoordinatorAnnouncement": {
+      "title": "CoordinatorAnnouncement",
+      "description": "Broadcast announcement published by Jian Smith.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique announcement ID"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Announcement headline"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Details or field instructions"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display date"
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Epoch millisecond creation timestamp"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["normal", "urgent"],
+          "description": "Display priority level"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Coordinator name"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether currently displayed"
+        }
+      },
+      "required": ["id", "title", "message", "date", "priority", "author", "active"]
+    },
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Dynamic text blocks, headings, subtitles, and protocols managed in Developer Mode or one-time seed metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Config block identifier e.g. siteContent"
+        },
+        "blocks": {
+          "type": "object",
+          "description": "Key-value dictionary of editable website text strings and protocols"
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Timestamp of developer update"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Developer identifier or email"
+        }
+      },
+      "required": ["id", "blocks"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized staff user UID granted Coordinator or Developer write privileges.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Verified Google account email"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["coordinator", "developer"],
+          "description": "Staff role"
+        },
+        "addedAt": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "ISO timestamp when added"
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/sites/{siteId}": {
+      "schema": "WatershedSite",
+      "description": "Public StreamWatch sampling stations and real-time completion tracking"
+    },
+    "/equipment/{equipmentId}": {
+      "schema": "EquipmentCheck",
+      "description": "Equipment calibration schedules and volunteer QA/QC accreditation"
+    },
+    "/forum/{postId}": {
+      "schema": "ForumPost",
+      "description": "Volunteer discussion threads, replies, and community Q&A"
+    },
+    "/announcements/{announcementId}": {
+      "schema": "CoordinatorAnnouncement",
+      "description": "Official coordinator announcements and stream safety warnings"
+    },
+    "/config/{configId}": {
+      "schema": "SiteContent",
+      "description": "Customizable dashboard text blocks (`siteContent`) and one-time seed sentinel (`seedMeta`)"
+    },
+    "/admins/{userId}": {
+      "schema": "AdminUser",
+      "description": "Additional allowlisted staff Firebase Auth UIDs"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Princeton Watershed Institute Volunteer Dashboard",
+  "description": "A clean, accessible dashboard for StreamWatch volunteers to track watershed sampling responsibilities, access submission forms, communicate via discussion forums, and get guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

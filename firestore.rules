@@ -1,0 +1,268 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL PRIMITIVES & IDENTITY HELPERS
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isStaff() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'streamlined.watershedinstitute@gmail.com' ||
+        request.auth.token.email == 'jsmith@thewatershed.org' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTeam(team) {
+      return team in ['Chemical Action Team', 'Biological Action Team', 'Bacterial Action Team'];
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP)
+    // =========================================================================
+    function isValidSite(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'waterbody', 'team', 'frequency',
+          'status', 'lastSampledDate', 'nextDueDate', 'assignedVolunteerLead'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'waterbody', 'team', 'subteam', 'frequency',
+          'status', 'lastSampledDate', 'nextDueDate', 'assignedVolunteerLead', 'notes'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+        data.waterbody is string && data.waterbody.size() > 0 && data.waterbody.size() <= 120 &&
+        isValidTeam(data.team) &&
+        (!('subteam' in data) || data.subteam in [
+          'Hanna Meter', 'LaMotte Wet Chemistry', 'Macroinvertebrates', 'E. coli Bacteria'
+        ]) &&
+        data.frequency is string && data.frequency.size() > 0 && data.frequency.size() <= 120 &&
+        data.status in ['completed', 'due_soon', 'overdue', 'not_scheduled'] &&
+        (data.lastSampledDate == null || (data.lastSampledDate is string && data.lastSampledDate.size() <= 80)) &&
+        data.nextDueDate is string && data.nextDueDate.size() > 0 && data.nextDueDate.size() <= 80 &&
+        data.assignedVolunteerLead is string && data.assignedVolunteerLead.size() > 0 && data.assignedVolunteerLead.size() <= 120 &&
+        isOptionalBoundedString(data, 'notes', 2000);
+    }
+
+    function isValidEquipment(data) {
+      return data.keys().hasAll([
+          'id', 'itemOrRole', 'team', 'assignedLead', 'deadline', 'status', 'details'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'itemOrRole', 'team', 'assignedLead', 'deadline', 'status', 'details'
+        ]) &&
+        isValidId(data.id) &&
+        data.itemOrRole is string && data.itemOrRole.size() > 0 && data.itemOrRole.size() <= 200 &&
+        isValidTeam(data.team) &&
+        data.assignedLead is string && data.assignedLead.size() > 0 && data.assignedLead.size() <= 120 &&
+        data.deadline is string && data.deadline.size() > 0 && data.deadline.size() <= 120 &&
+        data.status in ['valid', 'maintenance_required', 'renewal_due'] &&
+        data.details is string && data.details.size() <= 2000;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'message', 'date', 'priority', 'author', 'active'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'message', 'date', 'createdAt', 'priority', 'author', 'active'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.message is string && data.message.size() > 0 && data.message.size() <= 4000 &&
+        data.date is string && data.date.size() > 0 && data.date.size() <= 80 &&
+        (!('createdAt' in data) || data.createdAt is number) &&
+        data.priority in ['normal', 'urgent'] &&
+        data.author is string && data.author.size() > 0 && data.author.size() <= 120 &&
+        data.active is bool;
+    }
+
+    function isValidForumReply(reply) {
+      return reply is map &&
+        reply.keys().hasAll(['id', 'authorName', 'timestamp', 'content']) &&
+        reply.keys().hasOnly(['id', 'authorName', 'authorRole', 'timestamp', 'content']) &&
+        isValidId(reply.id) &&
+        reply.authorName is string && reply.authorName.size() > 0 && reply.authorName.size() <= 120 &&
+        isOptionalBoundedString(reply, 'authorRole', 120) &&
+        reply.timestamp is string && reply.timestamp.size() > 0 && reply.timestamp.size() <= 80 &&
+        reply.content is string && reply.content.size() > 0 && reply.content.size() <= 4000;
+    }
+
+    function isValidForumPost(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'content', 'authorName', 'authorTeam', 'timestamp', 'tags', 'replies'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'content', 'authorName', 'authorTeam', 'timestamp',
+          'createdAt', 'tags', 'replies', 'isFlagged', 'flagReason', 'isPinned'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+        data.content is string && data.content.size() > 0 && data.content.size() <= 4000 &&
+        data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 120 &&
+        isValidTeam(data.authorTeam) &&
+        data.timestamp is string && data.timestamp.size() > 0 && data.timestamp.size() <= 80 &&
+        (!('createdAt' in data) || data.createdAt is number) &&
+        data.tags is list && data.tags.size() <= 10 &&
+        (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 80)) &&
+        data.replies is list && data.replies.size() <= 100 &&
+        (data.replies.size() == 0 || isValidForumReply(data.replies[data.replies.size() - 1])) &&
+        (!('isFlagged' in data) || data.isFlagged is bool) &&
+        isOptionalBoundedString(data, 'flagReason', 500) &&
+        (!('isPinned' in data) || data.isPinned is bool);
+    }
+
+    function isValidConfig(configId, data) {
+      return (
+        configId == 'siteContent' &&
+        data.keys().hasAll(['id', 'blocks']) &&
+        data.keys().hasOnly(['id', 'blocks', 'updatedAt', 'updatedBy']) &&
+        data.id == 'siteContent' &&
+        data.blocks is map &&
+        data.blocks.size() <= 150 &&
+        isOptionalBoundedString(data, 'updatedAt', 80) &&
+        isOptionalBoundedString(data, 'updatedBy', 120)
+      ) || (
+        configId == 'seedMeta' &&
+        data.keys().hasOnly([
+          'sitesSeeded', 'equipmentSeeded', 'forumSeeded', 'announcementsSeeded', 'updatedAt'
+        ]) &&
+        (!('sitesSeeded' in data) || data.sitesSeeded is bool) &&
+        (!('equipmentSeeded' in data) || data.equipmentSeeded is bool) &&
+        (!('forumSeeded' in data) || data.forumSeeded is bool) &&
+        (!('announcementsSeeded' in data) || data.announcementsSeeded is bool) &&
+        isOptionalBoundedString(data, 'updatedAt', 80)
+      );
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'role']) &&
+        data.keys().hasOnly(['email', 'role', 'addedAt']) &&
+        data.email is string && data.email.size() > 0 && data.email.size() <= 200 &&
+        data.role in ['coordinator', 'developer'] &&
+        isOptionalBoundedString(data, 'addedAt', 80);
+    }
+
+    // =========================================================================
+    // COLLECTION RULES
+    // =========================================================================
+
+    // Startup connection check (read-only get; no open writes)
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+      allow list, create, update, delete: if false;
+    }
+
+    // Allowlisted staff UIDs
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isStaff());
+      allow list: if isStaff();
+      allow create, update: if isStaff() && isValidId(userId) && isValidAdmin(incoming());
+      allow delete: if isStaff() && isValidId(userId);
+    }
+
+    // 1. SITES COLLECTION
+    // Publicly readable; staff manage full CRUD; volunteers can only update sampling status fields
+    match /sites/{siteId} {
+      allow get: if isValidId(siteId);
+      allow list: if true;
+      allow create: if isStaff() && isValidId(siteId) && isValidSite(incoming()) && incoming().id == siteId;
+      allow update: if isValidId(siteId) &&
+        isValidSite(incoming()) &&
+        incoming().id == existing().id && (
+          isStaff() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'lastSampledDate', 'assignedVolunteerLead', 'notes'
+          ])
+        );
+      allow delete: if isStaff() && isValidId(siteId);
+    }
+
+    // 2. EQUIPMENT AND ACCREDITATION (Staff writes only)
+    match /equipment/{equipmentId} {
+      allow get: if isValidId(equipmentId);
+      allow list: if true;
+      allow create: if isStaff() && isValidId(equipmentId) && isValidEquipment(incoming()) && incoming().id == equipmentId;
+      allow update: if isStaff() && isValidId(equipmentId) && isValidEquipment(incoming()) && incoming().id == existing().id;
+      allow delete: if isStaff() && isValidId(equipmentId);
+    }
+
+    // 3. ANNOUNCEMENTS (Staff writes only)
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if true;
+      allow create: if isStaff() && isValidId(announcementId) && isValidAnnouncement(incoming()) && incoming().id == announcementId;
+      allow update: if isStaff() && isValidId(announcementId) && isValidAnnouncement(incoming()) && incoming().id == existing().id;
+      allow delete: if isStaff() && isValidId(announcementId);
+    }
+
+    // 4. DISCUSSION FORUM
+    // Volunteers can create posts (unpinned, unflagged), append 1 reply, or report/flag; staff moderate/delete
+    match /forum/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create: if isValidId(postId) &&
+        isValidForumPost(incoming()) &&
+        incoming().id == postId && (
+          isStaff() || (
+            !('isPinned' in incoming()) &&
+            !('isFlagged' in incoming()) &&
+            !('flagReason' in incoming()) &&
+            incoming().replies.size() == 0
+          )
+        );
+      allow update: if isValidId(postId) &&
+        isValidForumPost(incoming()) &&
+        incoming().id == existing().id && (
+          isStaff() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['replies']) &&
+            incoming().replies.size() == existing().replies.size() + 1 &&
+            incoming().replies.hasAll(existing().replies)
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isFlagged', 'flagReason']) &&
+            incoming().isFlagged == true
+          )
+        );
+      allow delete: if isStaff() && isValidId(postId);
+    }
+
+    // 5. SITE CONFIGURATION & CONTENT BLOCKS (Staff writes only)
+    match /config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create, update: if isStaff() && isValidId(configId) && isValidConfig(configId, incoming());
+      allow delete: if isStaff() && isValidId(configId);
+    }
+  }
+}
