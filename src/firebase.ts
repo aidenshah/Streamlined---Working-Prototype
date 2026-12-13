@@ -36,6 +36,7 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 export const AUTHORIZED_STAFF_EMAILS = [
   'streamlined.watershedinstitute@gmail.com',
   'jsmith@thewatershed.org',
+  'aidenshah07@gmail.com',
 ];
 
 export enum OperationType {
@@ -110,7 +111,7 @@ export async function signInStaffWithGoogle(): Promise<
       await signOut(auth).catch(() => {});
       return {
         ok: false,
-        error: `${attemptedEmail} is not authorized for staff edits. Please sign in with streamlined.watershedinstitute@gmail.com, jsmith@thewatershed.org, or an allowlisted staff Google account.`,
+        error: `${attemptedEmail} is not authorized for staff edits. Please sign in with an authorized staff Google account (${AUTHORIZED_STAFF_EMAILS.join(', ')}).`,
       };
     }
     await ensureInitialDataSeeded();

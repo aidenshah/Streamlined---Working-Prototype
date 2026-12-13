@@ -13,7 +13,8 @@ import {
   Sparkles,
   ToggleLeft,
   ToggleRight,
-  ExternalLink
+  ExternalLink,
+  AlertTriangle
 } from 'lucide-react';
 
 export const DeveloperToolbar: React.FC = () => {
@@ -34,6 +35,8 @@ export const DeveloperToolbar: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [pendingValues, setPendingValues] = useState<Record<string, string>>({});
   const [saveSuccessMap, setSaveSuccessMap] = useState<Record<string, boolean>>({});
+  const [showResetConfirmModal, setShowResetConfirmModal] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
 
   if (!isDevLoggedIn) return null;
 
@@ -70,10 +73,18 @@ export const DeveloperToolbar: React.FC = () => {
     }, 2500);
   };
 
-  const handleResetAll = async () => {
-    if (window.confirm('Reset ALL website blocks, headings, protocols, and text back to official 2026 Season defaults?')) {
+  const handleResetAll = () => {
+    setShowResetConfirmModal(true);
+  };
+
+  const handleConfirmResetAll = async () => {
+    setIsResetting(true);
+    try {
       await resetAllContentToDefault();
       setPendingValues({});
+      setShowResetConfirmModal(false);
+    } finally {
+      setIsResetting(false);
     }
   };
 
@@ -310,6 +321,43 @@ export const DeveloperToolbar: React.FC = () => {
                 className="px-4 py-1.5 bg-[#0A1118] hover:bg-[#083D63] text-white rounded-lg font-semibold transition-colors"
               >
                 Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* 3. IN-APP RESET DEFAULTS CONFIRMATION MODAL */}
+      {showResetConfirmModal && (
+        <div className="fixed inset-0 z-50 bg-[#0A1118]/75 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-[#0A1118]">Reset All Content Blocks?</h3>
+                <p className="text-sm text-slate-600 mt-1">
+                  This will reset all website blocks, headings, protocols, and text back to official 2026 Season defaults across the shared cloud database.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                disabled={isResetting}
+                onClick={() => setShowResetConfirmModal(false)}
+                className="min-h-[44px] px-4 py-2 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isResetting}
+                onClick={() => void handleConfirmResetAll()}
+                className="min-h-[44px] px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-bold disabled:opacity-60"
+              >
+                {isResetting ? 'Resetting...' : 'Reset to Defaults'}
               </button>
             </div>
           </div>

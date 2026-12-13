@@ -34,6 +34,7 @@ service cloud.firestore {
       return isVerifiedUser() && (
         request.auth.token.email == 'streamlined.watershedinstitute@gmail.com' ||
         request.auth.token.email == 'jsmith@thewatershed.org' ||
+        request.auth.token.email == 'aidenshah07@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
