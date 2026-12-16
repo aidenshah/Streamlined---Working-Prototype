@@ -35,6 +35,8 @@ service cloud.firestore {
         request.auth.token.email == 'streamlined.watershedinstitute@gmail.com' ||
         request.auth.token.email == 'jsmith@thewatershed.org' ||
         request.auth.token.email == 'aidenshah07@gmail.com' ||
+        request.auth.token.email == 'jamie.caldwell@princeton.edu' ||
+        request.auth.token.email == 'jeffreysmith@princeton.edu' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }

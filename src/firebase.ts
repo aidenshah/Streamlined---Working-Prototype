@@ -37,6 +37,8 @@ export const AUTHORIZED_STAFF_EMAILS = [
   'streamlined.watershedinstitute@gmail.com',
   'jsmith@thewatershed.org',
   'aidenshah07@gmail.com',
+  'jamie.caldwell@princeton.edu',
+  'jeffreysmith@princeton.edu',
 ];
 
 export enum OperationType {

@@ -6,7 +6,7 @@
 - Volunteers can ONLY:
   - Update `status`, `lastSampledDate`, `assignedVolunteerLead`, and `notes` on existing `/sites/{siteId}` documents (no create/delete, no changing `id`, `name`, `waterbody`, `team`, `frequency`, `nextDueDate`, or `subteam`).
   - Create valid `/forum/{postId}` posts (without setting `isPinned`, `isFlagged`, or `flagReason`, and with `replies` empty), append a single reply to `replies`, or flag a post (`isFlagged: true` + `flagReason`).
-- Staff-only operations require a verified Firebase Auth Google account (`email_verified == true`) belonging to the bootstrap owner (`streamlined.watershedinstitute@gmail.com`), the coordinator (`jsmith@thewatershed.org`), `aidenshah07@gmail.com`, or an allowlisted `/admins/{uid}` document:
+- Staff-only operations require a verified Firebase Auth Google account (`email_verified == true`) belonging to the bootstrap owner (`streamlined.watershedinstitute@gmail.com`), the coordinator (`jsmith@thewatershed.org`), `aidenshah07@gmail.com`, `jamie.caldwell@princeton.edu`, `jeffreysmith@princeton.edu`, or an allowlisted `/admins/{uid}` document:
   - Creating, renaming, modifying structural fields, or deleting `/sites/{siteId}`
   - Creating, updating, or deleting `/equipment/{equipmentId}`
   - Creating, updating, or deleting `/announcements/{announcementId}`
